@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="calendar">
 <meta name="description" content="Visualizza la finestra di consumo dei vini in stock con grafici interattivi per anno.">
 <meta name="author" content="M1998R">
-<meta name="ploc:version" content="1.0.1">
+<meta name="ploc:version" content="1.0.2">
 <meta name="ploc:category" content="dashboard">
 <meta name="ploc:permissions" content="read">
 <meta name="ploc:languages" content="it, en, fr, es">
@@ -469,7 +469,7 @@
             pastShort: "Scad.",
             noneShort: "N/D",
             detailPast: "Oltre il limite ideale",
-            detailYear: (y) => `Da consumare nel ${y}`,
+            detailYear: (y) => `Finestra attiva nel ${y}`,
             detailFuture: "In maturazione (anni futuri)",
             detailNone: "Senza finestra di consumo",
             detailEmpty: "Nessuna bottiglia in questa categoria.",
@@ -501,7 +501,7 @@
             pastShort: "Past",
             noneShort: "N/A",
             detailPast: "Past ideal drinking window",
-            detailYear: (y) => `To drink in ${y}`,
+            detailYear: (y) => `Active window in ${y}`,
             detailFuture: "Maturing (future years)",
             detailNone: "No drinking window set",
             detailEmpty: "No bottles in this category.",
@@ -533,7 +533,7 @@
             pastShort: "Dépassé",
             noneShort: "N/D",
             detailPast: "Passé l'apogée idéal",
-            detailYear: (y) => `À consommer en ${y}`,
+            detailYear: (y) => `Fenêtre active en ${y}`,
             detailFuture: "En garde (années futures)",
             detailNone: "Sans fenêtre de consommation",
             detailEmpty: "Aucune bouteille dans cette catégorie.",
@@ -565,7 +565,7 @@
             pastShort: "Pasado",
             noneShort: "N/D",
             detailPast: "Pasado el punto óptimo",
-            detailYear: (y) => `Para consumir en ${y}`,
+            detailYear: (y) => `Ventana activa en ${y}`,
             detailFuture: "En guarda (años futuros)",
             detailNone: "Sin ventana de consumo",
             detailEmpty: "No hay botellas en esta categoría.",
@@ -578,14 +578,11 @@
     };
 
     const demoWines = [
-        { id: "d1", name: "Chablis Premier Cru", vintage: 2020, bottles: 2, color: "white", region: "Borgogna", drinkTo: CURRENT_YEAR - 1 },
-        { id: "d2", name: "Etna Bianco Superiore", vintage: 2022, bottles: 3, color: "white", region: "Sicilia", drinkTo: CURRENT_YEAR },
-        { id: "d3", name: "Franciacorta Satèn", vintage: 2020, bottles: 4, color: "sparkling", region: "Lombardia", drinkTo: CURRENT_YEAR },
-        { id: "d4", name: "Chianti Classico Riserva", vintage: 2019, bottles: 2, color: "red", region: "Toscana", drinkTo: CURRENT_YEAR },
-        { id: "d5", name: "Barolo Serralunga", vintage: 2018, bottles: 3, color: "red", region: "Piemonte", drinkTo: CURRENT_YEAR + 3 },
-        { id: "d6", name: "Brunello di Montalcino", vintage: 2019, bottles: 2, color: "red", region: "Toscana", drinkTo: CURRENT_YEAR + 5 },
-        { id: "d7", name: "Cerasuolo d'Abruzzo", vintage: 2025, bottles: 3, color: "rose", region: "Abruzzo", drinkTo: CURRENT_YEAR + 1 },
-        { id: "d8", name: "Vino della Casa", vintage: 2024, bottles: 2, color: "red", region: "Lazio" }
+        { id: "d1", name: "Chablis Premier Cru", vintage: 2018, bottles: 2, color: "white", region: "Borgogna", apogee: { from: 2020, to: CURRENT_YEAR - 1 } },
+        { id: "d2", name: "Amarone Della Valpolicella", vintage: 2021, bottles: 3, color: "red", region: "Veneto", apogee: { from: 2025, to: 2040 } },
+        { id: "d3", name: "Franciacorta Satèn", vintage: 2020, bottles: 4, color: "sparkling", region: "Lombardia", apogee: { from: 2024, to: CURRENT_YEAR + 2 } },
+        { id: "d4", name: "Barolo Serralunga", vintage: 2018, bottles: 3, color: "red", region: "Piemonte", apogee: { from: CURRENT_YEAR + 3, to: CURRENT_YEAR + 12 } },
+        { id: "d5", name: "Vino della Casa", vintage: 2024, bottles: 2, color: "red", region: "Lazio", apogee: { from: null, to: null } }
     ];
 
     const els = {
@@ -650,19 +647,27 @@
     }
 
     function extractWindow(wine) {
+        const toYear = (v) => {
+            if (typeof v === "number" && v >= 1900 && v <= 2150) return Math.round(v);
+            if (typeof v === "string") {
+                const m = v.match(/\b(19|20|21)\d{2}\b/);
+                return m ? Number(m[0]) : null;
+            }
+            return null;
+        };
+
+        for (const block of [wine?.apogee, wine?.drinkPeriod]) {
+            if (block && typeof block === "object") {
+                const from = toYear(block.from ?? block.start ?? block.min);
+                const to = toYear(block.to ?? block.end ?? block.max);
+                if (from !== null || to !== null) return { start: from, end: to };
+            }
+        }
+
         const startKeys = /start|from|begin|min|debut|opening/i;
         const endKeys = /end|to|until|max|peak|apogee|limit|by|before|garde/i;
         let startYear = null;
         let endYear = null;
-
-        function parseYear(val) {
-            if (typeof val === "number" && val >= 1900 && val <= 2150) return Math.round(val);
-            if (typeof val === "string") {
-                const m = val.match(/\b(19|20|21)\d{2}\b/);
-                return m ? Number(m[0]) : null;
-            }
-            return null;
-        }
 
         function scan(obj, keyHint = "", depth = 0) {
             if (!obj || depth > 3) return;
@@ -673,7 +678,7 @@
                     endYear ??= Number(range[2]);
                     return;
                 }
-                const y = parseYear(obj);
+                const y = toYear(obj);
                 if (y) {
                     if (startKeys.test(keyHint)) startYear ??= y;
                     if (endKeys.test(keyHint)) endYear ??= y;
@@ -681,7 +686,7 @@
                 return;
             }
             if (typeof obj === "number") {
-                const y = parseYear(obj);
+                const y = toYear(obj);
                 if (!y) return;
                 if (startKeys.test(keyHint)) startYear ??= y;
                 if (endKeys.test(keyHint)) endYear ??= y;
@@ -691,8 +696,8 @@
 
             for (const [k, v] of Object.entries(obj)) {
                 if (!/drink|apogee|matur|window|peak|garde|consum|cellar|keep|age/i.test(k + " " + keyHint)) continue;
-                if (startKeys.test(k) && parseYear(v)) startYear ??= parseYear(v);
-                if (endKeys.test(k) && parseYear(v)) endYear ??= parseYear(v);
+                if (startKeys.test(k) && toYear(v)) startYear ??= toYear(v);
+                if (endKeys.test(k) && toYear(v)) endYear ??= toYear(v);
                 scan(v, `${keyHint}.${k}`, depth + 1);
             }
         }
@@ -723,20 +728,28 @@
         const none = [];
 
         for (const w of stock) {
-            const { end: y } = extractWindow(w);
-            if (y === null) {
+            const { start, end } = extractWindow(w);
+
+            if (start === null && end === null) {
                 none.push(w);
-            } else if (y < CURRENT_YEAR) {
+            } else if (end !== null && end < CURRENT_YEAR) {
                 past.push(w);
-            } else if (y === CURRENT_YEAR) {
-                current.push(w);
-            } else {
+            } else if (start !== null && start > CURRENT_YEAR) {
                 future.push(w);
-                byYear.set(y, [...(byYear.get(y) || []), w]);
+                byYear.set(start, [...(byYear.get(start) || []), w]);
+            } else {
+                current.push(w);
+                const bucketYear = end ?? start;
+                if (bucketYear !== null) {
+                    byYear.set(bucketYear, [...(byYear.get(bucketYear) || []), w]);
+                }
             }
         }
 
-        const futureYears = Array.from(byYear.keys()).sort((a, b) => a - b);
+        const futureYears = Array.from(byYear.keys())
+            .filter((y) => y > CURRENT_YEAR)
+            .sort((a, b) => a - b);
+
         return { stock, past, current, future, none, byYear, futureYears };
     }
 
@@ -1046,15 +1059,6 @@
         els.kpiNoneBtn.addEventListener("click", () => selectAndScroll("none"));
     }
 
-    function renderDebugSample() {
-        const sample = state.wines[0];
-        if (!sample) return;
-        const debugBox = document.createElement("pre");
-        debugBox.style.cssText = "font-size:11px;overflow:auto;padding:12px;background:var(--card);border-radius:12px;margin-top:12px;";
-        debugBox.textContent = JSON.stringify(sample, null, 2);
-        document.body.appendChild(debugBox);
-    }
-
     async function init() {
         bindEvents();
         renderAll();
@@ -1064,7 +1068,6 @@
             state.wines = demoWines;
             state.loaded = true;
             renderAll();
-            renderDebugSample();
             return;
         }
 
@@ -1079,7 +1082,6 @@
             } catch (_) {}
             state.loaded = true;
             renderAll();
-            renderDebugSample();
         } catch (error) {
             if (error && error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
             els.loadingCard.textContent = t().errLoad(error?.message || "");
