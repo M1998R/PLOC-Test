@@ -7,7 +7,7 @@
 <meta name="ploc:icon" content="calendar">
 <meta name="description" content="Visualizza la finestra di consumo dei vini in stock con grafici interattivi per anno.">
 <meta name="author" content="M1998R">
-<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:version" content="1.0.1">
 <meta name="ploc:category" content="dashboard">
 <meta name="ploc:permissions" content="read">
 <meta name="ploc:languages" content="it, en, fr, es">
@@ -649,27 +649,56 @@
         return "";
     }
 
-    function extractYear(wine) {
-        const candidates = [
-            wine?.drinkTo,
-            wine?.drinkBy,
-            wine?.bestBefore,
-            wine?.apogeeTo,
-            wine?.apogeeEnd,
-            wine?.apogee,
-            wine?.apogeeYear,
-            wine?.peakYear,
-            wine?.drinkWindowEnd,
-            wine?.consumeBefore
-        ];
-        for (const c of candidates) {
-            if (typeof c === "number" && c >= 1900 && c <= 2150) return Math.round(c);
-            if (typeof c === "string") {
-                const m = c.match(/\b(19|20|21)\d{2}\b/);
-                if (m) return Number(m[0]);
+    function extractWindow(wine) {
+        const startKeys = /start|from|begin|min|debut|opening/i;
+        const endKeys = /end|to|until|max|peak|apogee|limit|by|before|garde/i;
+        let startYear = null;
+        let endYear = null;
+
+        function parseYear(val) {
+            if (typeof val === "number" && val >= 1900 && val <= 2150) return Math.round(val);
+            if (typeof val === "string") {
+                const m = val.match(/\b(19|20|21)\d{2}\b/);
+                return m ? Number(m[0]) : null;
+            }
+            return null;
+        }
+
+        function scan(obj, keyHint = "", depth = 0) {
+            if (!obj || depth > 3) return;
+            if (typeof obj === "string") {
+                const range = obj.match(/\b((?:19|20|21)\d{2})\s*(?:[-–—\/]|to|à|a)\s*((?:19|20|21)\d{2})\b/i);
+                if (range) {
+                    startYear ??= Number(range[1]);
+                    endYear ??= Number(range[2]);
+                    return;
+                }
+                const y = parseYear(obj);
+                if (y) {
+                    if (startKeys.test(keyHint)) startYear ??= y;
+                    if (endKeys.test(keyHint)) endYear ??= y;
+                }
+                return;
+            }
+            if (typeof obj === "number") {
+                const y = parseYear(obj);
+                if (!y) return;
+                if (startKeys.test(keyHint)) startYear ??= y;
+                if (endKeys.test(keyHint)) endYear ??= y;
+                return;
+            }
+            if (typeof obj !== "object") return;
+
+            for (const [k, v] of Object.entries(obj)) {
+                if (!/drink|apogee|matur|window|peak|garde|consum|cellar|keep|age/i.test(k + " " + keyHint)) continue;
+                if (startKeys.test(k) && parseYear(v)) startYear ??= parseYear(v);
+                if (endKeys.test(k) && parseYear(v)) endYear ??= parseYear(v);
+                scan(v, `${keyHint}.${k}`, depth + 1);
             }
         }
-        return null;
+
+        scan(wine);
+        return { start: startYear, end: endYear ?? startYear };
     }
 
     function normalizeColor(wine) {
@@ -694,7 +723,7 @@
         const none = [];
 
         for (const w of stock) {
-            const y = extractYear(w);
+            const { end: y } = extractWindow(w);
             if (y === null) {
                 none.push(w);
             } else if (y < CURRENT_YEAR) {
@@ -877,6 +906,14 @@
             if (w.vintage) parts.push(dict.vintage(w.vintage));
             const reg = asText(w.region);
             if (reg) parts.push(reg);
+            const win = extractWindow(w);
+            if (win.start || win.end) {
+                parts.push(
+                    win.start && win.end && win.start !== win.end
+                        ? `${win.start}–${win.end}`
+                        : String(win.end || win.start)
+                );
+            }
             meta.textContent = parts.join(" · ");
             left.append(nm, meta);
 
@@ -1009,6 +1046,15 @@
         els.kpiNoneBtn.addEventListener("click", () => selectAndScroll("none"));
     }
 
+    function renderDebugSample() {
+        const sample = state.wines[0];
+        if (!sample) return;
+        const debugBox = document.createElement("pre");
+        debugBox.style.cssText = "font-size:11px;overflow:auto;padding:12px;background:var(--card);border-radius:12px;margin-top:12px;";
+        debugBox.textContent = JSON.stringify(sample, null, 2);
+        document.body.appendChild(debugBox);
+    }
+
     async function init() {
         bindEvents();
         renderAll();
@@ -1018,6 +1064,7 @@
             state.wines = demoWines;
             state.loaded = true;
             renderAll();
+            renderDebugSample();
             return;
         }
 
@@ -1032,6 +1079,7 @@
             } catch (_) {}
             state.loaded = true;
             renderAll();
+            renderDebugSample();
         } catch (error) {
             if (error && error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
             els.loadingCard.textContent = t().errLoad(error?.message || "");
