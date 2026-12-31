@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="ploc:name" content="Finestra di Consumo">
+<meta name="ploc:icon" content="calendar">
+<meta name="description" content="Visualizza la finestra di consumo dei vini in stock con grafici interattivi per anno.">
+<meta name="author" content="M1998R">
+<meta name="ploc:version" content="1.0.0">
+<meta name="ploc:category" content="dashboard">
+<meta name="ploc:permissions" content="read">
+<meta name="ploc:languages" content="it, en, fr, es">
+<title>Finestra di Consumo</title>
+<style>
+    :root {
+        color-scheme: light dark;
+        --bg: #f6f2ed;
+        --card: #ffffff;
+        --card-alt: #efe9e2;
+        --text: #241f1e;
+        --muted: #706663;
+        --accent: #7b2d42;
+        --accent-2: #a84b63;
+        --accent-soft: rgba(123, 45, 66, 0.11);
+        --warn: #c4553f;
+        --warn-soft: rgba(196, 85, 63, 0.14);
+        --ok: #3e7a5e;
+        --ok-soft: rgba(62, 122, 94, 0.14);
+        --neutral: #9c928d;
+        --border: rgba(36, 31, 30, 0.1);
+        --red: #8c2d3f;
+        --white: #d4b46a;
+        --rose: #d98294;
+        --spark: #5c8fb8;
+        --shadow: 0 8px 24px rgba(36, 31, 30, 0.06);
+    }
+    @media (prefers-color-scheme: dark) {
+        :root {
+            --bg: #171415;
+            --card: #231f20;
+            --card-alt: #2e282a;
+            --text: #f3eeec;
+            --muted: #a69c99;
+            --accent: #e07692;
+            --accent-2: #f09bb1;
+            --accent-soft: rgba(224, 118, 146, 0.16);
+            --warn: #eb7a62;
+            --warn-soft: rgba(235, 122, 98, 0.16);
+            --ok: #68b891;
+            --ok-soft: rgba(104, 184, 145, 0.16);
+            --neutral: #7d7470;
+            --border: rgba(243, 238, 236, 0.12);
+            --red: #d45b72;
+            --white: #e3c984;
+            --rose: #e89fae;
+            --spark: #7fb2dc;
+            --shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+        }
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+        margin: 0;
+        padding: 18px 16px;
+        padding-bottom: calc(32px + env(safe-area-inset-bottom));
+        background: var(--bg);
+        color: var(--text);
+        line-height: 1.4;
+    }
+    header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 16px;
+        flex-wrap: wrap;
+    }
+    h1 {
+        color: var(--accent);
+        margin: 0;
+        font-size: 1.4rem;
+        letter-spacing: -0.02em;
+    }
+    .lang-bar {
+        display: inline-flex;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        padding: 3px;
+        gap: 2px;
+        box-shadow: var(--shadow);
+    }
+    .lang-btn {
+        min-height: 34px;
+        min-width: 38px;
+        padding: 0 8px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: var(--muted);
+        font: inherit;
+        font-size: 0.76rem;
+        font-weight: 700;
+        cursor: pointer;
+    }
+    .lang-btn[aria-pressed="true"] {
+        background: var(--accent);
+        color: #fff;
+    }
+    .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        padding: 18px;
+        margin-bottom: 14px;
+        box-shadow: var(--shadow);
+    }
+    .hero {
+        width: 100%;
+        text-align: left;
+        border: 0;
+        background: linear-gradient(135deg, #6e2337 0%, #993b54 100%);
+        color: #fff;
+        border-radius: 22px;
+        padding: 20px;
+        margin-bottom: 14px;
+        cursor: pointer;
+        box-shadow: 0 12px 28px rgba(110, 35, 55, 0.28);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 14px;
+    }
+    .hero-label {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        opacity: 0.88;
+        font-weight: 700;
+        margin-bottom: 4px;
+    }
+    .hero-num {
+        font-size: 2.8rem;
+        font-weight: 800;
+        line-height: 1;
+        letter-spacing: -0.03em;
+    }
+    .hero-sub {
+        font-size: 0.9rem;
+        opacity: 0.92;
+        margin-top: 6px;
+    }
+    .hero-pill {
+        background: rgba(255, 255, 255, 0.18);
+        padding: 10px 14px;
+        border-radius: 999px;
+        font-size: 0.85rem;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+        margin-bottom: 14px;
+    }
+    .kpi {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 12px 10px;
+        text-align: center;
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+    }
+    .kpi-val {
+        font-size: 1.45rem;
+        font-weight: 800;
+        line-height: 1.1;
+    }
+    .kpi-lbl {
+        font-size: 0.74rem;
+        color: var(--muted);
+        margin-top: 4px;
+        font-weight: 600;
+    }
+    .section-title {
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--muted);
+        margin: 0 0 12px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    .bars-scroll {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        overflow-x: auto;
+        padding: 8px 2px 6px;
+        -webkit-overflow-scrolling: touch;
+    }
+    .bar-col {
+        flex: 0 0 54px;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 6px;
+        background: transparent;
+        border: 0;
+        padding: 6px 4px;
+        border-radius: 12px;
+        cursor: pointer;
+        color: inherit;
+        font: inherit;
+    }
+    .bar-col.active {
+        background: var(--accent-soft);
+    }
+    .bar-count {
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: var(--text);
+    }
+    .bar-track {
+        width: 28px;
+        height: 120px;
+        background: var(--card-alt);
+        border-radius: 10px;
+        display: flex;
+        align-items: flex-end;
+        overflow: hidden;
+    }
+    .bar-fill {
+        width: 100%;
+        border-radius: 10px 10px 4px 4px;
+        background: var(--accent);
+        transition: height 0.35s ease;
+    }
+    .bar-fill.past { background: var(--warn); }
+    .bar-fill.current { background: linear-gradient(180deg, var(--accent-2), var(--accent)); }
+    .bar-fill.future { background: var(--ok); }
+    .bar-fill.none { background: var(--neutral); }
+    .bar-year {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--muted);
+    }
+    .bar-col.active .bar-year { color: var(--accent); }
+    .donut-wrap {
+        display: flex;
+        align-items: center;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+    .donut-box {
+        position: relative;
+        width: 132px;
+        height: 132px;
+        flex: 0 0 132px;
+        margin: 0 auto;
+    }
+    .donut-center {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        pointer-events: none;
+    }
+    .donut-center strong {
+        font-size: 1.45rem;
+        line-height: 1;
+    }
+    .donut-center span {
+        font-size: 0.72rem;
+        color: var(--muted);
+        margin-top: 2px;
+    }
+    .legend {
+        flex: 1 1 160px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+    .legend-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        font-size: 0.88rem;
+    }
+    .legend-left {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+    }
+    .type-row {
+        margin-bottom: 10px;
+    }
+    .type-row:last-child { margin-bottom: 0; }
+    .type-head {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.86rem;
+        margin-bottom: 5px;
+    }
+    .type-track {
+        height: 10px;
+        border-radius: 999px;
+        background: var(--card-alt);
+        overflow: hidden;
+    }
+    .type-fill {
+        height: 100%;
+        border-radius: 999px;
+        transition: width 0.35s ease;
+    }
+    .wine-item {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 12px;
+        border-radius: 14px;
+        border: 1px solid var(--border);
+        background: var(--bg);
+        color: var(--text);
+        font: inherit;
+        text-align: left;
+        margin-bottom: 8px;
+        cursor: pointer;
+        min-height: 54px;
+    }
+    .wine-item:last-child { margin-bottom: 0; }
+    .wine-item-name {
+        font-weight: 700;
+        font-size: 0.96rem;
+    }
+    .wine-item-meta {
+        font-size: 0.82rem;
+        color: var(--muted);
+        margin-top: 2px;
+    }
+    .wine-badge {
+        font-size: 0.8rem;
+        font-weight: 700;
+        color: var(--accent);
+        background: var(--accent-soft);
+        padding: 5px 10px;
+        border-radius: 999px;
+        white-space: nowrap;
+    }
+    .muted { color: var(--muted); font-size: 0.9rem; }
+    .hidden { display: none; }
+</style>
+</head>
+<body>
+    <header>
+        <h1 id="appTitle">Finestra di Consumo</h1>
+        <div class="lang-bar" id="langBar" role="group" aria-label="Language">
+            <button type="button" class="lang-btn" data-lang="it" aria-pressed="true">ITA</button>
+            <button type="button" class="lang-btn" data-lang="en" aria-pressed="false">ENG</button>
+            <button type="button" class="lang-btn" data-lang="fr" aria-pressed="false">FRA</button>
+            <button type="button" class="lang-btn" data-lang="es" aria-pressed="false">ESP</button>
+        </div>
+    </header>
+
+    <div id="loadingCard" class="card muted">Caricamento cantina...</div>
+
+    <main id="appMain" class="hidden">
+        <button type="button" class="hero" id="heroBtn">
+            <div>
+                <div class="hero-label" id="heroLabel">Da bere nel 2026</div>
+                <div class="hero-num" id="heroNum">0</div>
+                <div class="hero-sub" id="heroSub">0 etichette in stock</div>
+            </div>
+            <div class="hero-pill" id="heroPill">Vedi lista →</div>
+        </button>
+
+        <div class="kpi-grid">
+            <button type="button" class="kpi" id="kpiPastBtn">
+                <div class="kpi-val" id="kpiPast" style="color:var(--warn)">0</div>
+                <div class="kpi-lbl" id="kpiPastLbl">Oltre limite</div>
+            </button>
+            <button type="button" class="kpi" id="kpiFutureBtn">
+                <div class="kpi-val" id="kpiFuture" style="color:var(--ok)">0</div>
+                <div class="kpi-lbl" id="kpiFutureLbl">In maturazione</div>
+            </button>
+            <button type="button" class="kpi" id="kpiNoneBtn">
+                <div class="kpi-val" id="kpiNone" style="color:var(--neutral)">0</div>
+                <div class="kpi-lbl" id="kpiNoneLbl">Senza data</div>
+            </button>
+        </div>
+
+        <section class="card">
+            <div class="section-title">
+                <span id="chartYearTitle">Bottiglie per anno limite</span>
+                <span id="chartYearHint" style="font-weight:500;text-transform:none;letter-spacing:0">Tocca un anno</span>
+            </div>
+            <div class="bars-scroll" id="yearBars"></div>
+        </section>
+
+        <section class="card hidden" id="detailCard" aria-live="polite">
+            <div class="section-title">
+                <span id="detailTitle">Vini selezionati</span>
+                <span id="detailCount"></span>
+            </div>
+            <div id="detailList"></div>
+        </section>
+
+        <section class="card">
+            <div class="section-title"><span id="donutTitle">Stato della cantina</span></div>
+            <div class="donut-wrap">
+                <div class="donut-box">
+                    <svg id="donutSvg" viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"></svg>
+                    <div class="donut-center">
+                        <strong id="donutTotal">0</strong>
+                        <span id="donutSub">bottiglie</span>
+                    </div>
+                </div>
+                <div class="legend" id="donutLegend"></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="section-title"><span id="typeTitle">Per tipologia (entro l'anno)</span></div>
+            <div id="typeBars"></div>
+        </section>
+    </main>
+
+<script>
+(() => {
+    const LANG_KEY = "finestra-consumo.lang";
+    const CURRENT_YEAR = new Date().getFullYear();
+
+    const I18N = {
+        it: {
+            title: "Finestra di Consumo",
+            loading: "Caricamento cantina...",
+            heroLabel: (y) => `Da bere nel ${y}`,
+            heroSub: (w, demo) => `${w} ${w === 1 ? "etichetta" : "etichette"} in stock${demo ? " (demo)" : ""}`,
+            heroPill: "Vedi lista →",
+            kpiPast: "Oltre limite",
+            kpiFuture: "In maturazione",
+            kpiNone: "Senza data",
+            chartYearTitle: "Bottiglie per anno limite",
+            chartYearHint: "Tocca un anno",
+            donutTitle: "Stato della cantina",
+            donutSub: "bottiglie",
+            typeTitle: (y) => `Per tipologia (entro il ${y})`,
+            typeEmpty: "Nessuna bottiglia con scadenza entro l'anno corrente.",
+            legendPast: "Oltre limite",
+            legendCurrent: (y) => `Anno ${y}`,
+            legendFuture: "In maturazione",
+            legendNone: "Senza finestra",
+            pastShort: "Scad.",
+            noneShort: "N/D",
+            detailPast: "Oltre il limite ideale",
+            detailYear: (y) => `Da consumare nel ${y}`,
+            detailFuture: "In maturazione (anni futuri)",
+            detailNone: "Senza finestra di consumo",
+            detailEmpty: "Nessuna bottiglia in questa categoria.",
+            bottles: (n) => n === 1 ? "1 bott." : `${n} bott.`,
+            vintage: (y) => `Annata ${y}`,
+            unnamed: "Vino senza nome",
+            colors: { red: "Rossi", white: "Bianchi", rose: "Rosati", sparkling: "Bollicine", other: "Altro" },
+            errLoad: (m) => `Errore nel caricamento: ${m}`
+        },
+        en: {
+            title: "Drinking Window",
+            loading: "Loading cellar...",
+            heroLabel: (y) => `Drink in ${y}`,
+            heroSub: (w, demo) => `${w} ${w === 1 ? "wine" : "wines"} in stock${demo ? " (demo)" : ""}`,
+            heroPill: "View list →",
+            kpiPast: "Past peak",
+            kpiFuture: "Maturing",
+            kpiNone: "No window",
+            chartYearTitle: "Bottles by peak year",
+            chartYearHint: "Tap a year",
+            donutTitle: "Cellar status",
+            donutSub: "bottles",
+            typeTitle: (y) => `By style (by ${y})`,
+            typeEmpty: "No bottles due this year.",
+            legendPast: "Past peak",
+            legendCurrent: (y) => `Year ${y}`,
+            legendFuture: "Maturing",
+            legendNone: "No window",
+            pastShort: "Past",
+            noneShort: "N/A",
+            detailPast: "Past ideal drinking window",
+            detailYear: (y) => `To drink in ${y}`,
+            detailFuture: "Maturing (future years)",
+            detailNone: "No drinking window set",
+            detailEmpty: "No bottles in this category.",
+            bottles: (n) => n === 1 ? "1 btl" : `${n} btls`,
+            vintage: (y) => `Vintage ${y}`,
+            unnamed: "Unnamed wine",
+            colors: { red: "Red", white: "White", rose: "Rosé", sparkling: "Sparkling", other: "Other" },
+            errLoad: (m) => `Loading error: ${m}`
+        },
+        fr: {
+            title: "Fenêtre de Conso",
+            loading: "Chargement de la cave...",
+            heroLabel: (y) => `À boire en ${y}`,
+            heroSub: (w, demo) => `${w} ${w === 1 ? "référence" : "références"} en stock${demo ? " (démo)" : ""}`,
+            heroPill: "Voir liste →",
+            kpiPast: "À boire vite",
+            kpiFuture: "En garde",
+            kpiNone: "Sans date",
+            chartYearTitle: "Bouteilles par année limite",
+            chartYearHint: "Touchez une année",
+            donutTitle: "État de la cave",
+            donutSub: "bouteilles",
+            typeTitle: (y) => `Par type (d'ici ${y})`,
+            typeEmpty: "Aucune bouteille à boire cette année.",
+            legendPast: "Passé apogée",
+            legendCurrent: (y) => `Année ${y}`,
+            legendFuture: "En garde",
+            legendNone: "Sans fenêtre",
+            pastShort: "Dépassé",
+            noneShort: "N/D",
+            detailPast: "Passé l'apogée idéal",
+            detailYear: (y) => `À consommer en ${y}`,
+            detailFuture: "En garde (années futures)",
+            detailNone: "Sans fenêtre de consommation",
+            detailEmpty: "Aucune bouteille dans cette catégorie.",
+            bottles: (n) => n === 1 ? "1 bout." : `${n} bout.`,
+            vintage: (y) => `Millésime ${y}`,
+            unnamed: "Vin sans nom",
+            colors: { red: "Rouges", white: "Blancs", rose: "Rosés", sparkling: "Bulles", other: "Autre" },
+            errLoad: (m) => `Erreur de chargement : ${m}`
+        },
+        es: {
+            title: "Ventana de Consumo",
+            loading: "Cargando bodega...",
+            heroLabel: (y) => `Beber en ${y}`,
+            heroSub: (w, demo) => `${w} ${w === 1 ? "vino" : "vinos"} en stock${demo ? " (demo)" : ""}`,
+            heroPill: "Ver lista →",
+            kpiPast: "Pasados",
+            kpiFuture: "En guarda",
+            kpiNone: "Sin fecha",
+            chartYearTitle: "Botellas por año límite",
+            chartYearHint: "Toca un año",
+            donutTitle: "Estado de la bodega",
+            donutSub: "botellas",
+            typeTitle: (y) => `Por tipo (hasta ${y})`,
+            typeEmpty: "No hay botellas para consumir este año.",
+            legendPast: "Pasados",
+            legendCurrent: (y) => `Año ${y}`,
+            legendFuture: "En guarda",
+            legendNone: "Sin ventana",
+            pastShort: "Pasado",
+            noneShort: "N/D",
+            detailPast: "Pasado el punto óptimo",
+            detailYear: (y) => `Para consumir en ${y}`,
+            detailFuture: "En guarda (años futuros)",
+            detailNone: "Sin ventana de consumo",
+            detailEmpty: "No hay botellas en esta categoría.",
+            bottles: (n) => n === 1 ? "1 bot." : `${n} bot.`,
+            vintage: (y) => `Añada ${y}`,
+            unnamed: "Vino sin nombre",
+            colors: { red: "Tintos", white: "Blancos", rose: "Rosados", sparkling: "Espumosos", other: "Otro" },
+            errLoad: (m) => `Error al cargar: ${m}`
+        }
+    };
+
+    const demoWines = [
+        { id: "d1", name: "Chablis Premier Cru", vintage: 2020, bottles: 2, color: "white", region: "Borgogna", drinkTo: CURRENT_YEAR - 1 },
+        { id: "d2", name: "Etna Bianco Superiore", vintage: 2022, bottles: 3, color: "white", region: "Sicilia", drinkTo: CURRENT_YEAR },
+        { id: "d3", name: "Franciacorta Satèn", vintage: 2020, bottles: 4, color: "sparkling", region: "Lombardia", drinkTo: CURRENT_YEAR },
+        { id: "d4", name: "Chianti Classico Riserva", vintage: 2019, bottles: 2, color: "red", region: "Toscana", drinkTo: CURRENT_YEAR },
+        { id: "d5", name: "Barolo Serralunga", vintage: 2018, bottles: 3, color: "red", region: "Piemonte", drinkTo: CURRENT_YEAR + 3 },
+        { id: "d6", name: "Brunello di Montalcino", vintage: 2019, bottles: 2, color: "red", region: "Toscana", drinkTo: CURRENT_YEAR + 5 },
+        { id: "d7", name: "Cerasuolo d'Abruzzo", vintage: 2025, bottles: 3, color: "rose", region: "Abruzzo", drinkTo: CURRENT_YEAR + 1 },
+        { id: "d8", name: "Vino della Casa", vintage: 2024, bottles: 2, color: "red", region: "Lazio" }
+    ];
+
+    const els = {
+        appTitle: document.getElementById("appTitle"),
+        langBar: document.getElementById("langBar"),
+        loadingCard: document.getElementById("loadingCard"),
+        appMain: document.getElementById("appMain"),
+        heroBtn: document.getElementById("heroBtn"),
+        heroLabel: document.getElementById("heroLabel"),
+        heroNum: document.getElementById("heroNum"),
+        heroSub: document.getElementById("heroSub"),
+        heroPill: document.getElementById("heroPill"),
+        kpiPastBtn: document.getElementById("kpiPastBtn"),
+        kpiFutureBtn: document.getElementById("kpiFutureBtn"),
+        kpiNoneBtn: document.getElementById("kpiNoneBtn"),
+        kpiPast: document.getElementById("kpiPast"),
+        kpiFuture: document.getElementById("kpiFuture"),
+        kpiNone: document.getElementById("kpiNone"),
+        kpiPastLbl: document.getElementById("kpiPastLbl"),
+        kpiFutureLbl: document.getElementById("kpiFutureLbl"),
+        kpiNoneLbl: document.getElementById("kpiNoneLbl"),
+        chartYearTitle: document.getElementById("chartYearTitle"),
+        chartYearHint: document.getElementById("chartYearHint"),
+        yearBars: document.getElementById("yearBars"),
+        detailCard: document.getElementById("detailCard"),
+        detailTitle: document.getElementById("detailTitle"),
+        detailCount: document.getElementById("detailCount"),
+        detailList: document.getElementById("detailList"),
+        donutTitle: document.getElementById("donutTitle"),
+        donutSvg: document.getElementById("donutSvg"),
+        donutTotal: document.getElementById("donutTotal"),
+        donutSub: document.getElementById("donutSub"),
+        donutLegend: document.getElementById("donutLegend"),
+        typeTitle: document.getElementById("typeTitle"),
+        typeBars: document.getElementById("typeBars")
+    };
+
+    const state = {
+        lang: "it",
+        wines: [],
+        isDemo: false,
+        loaded: false,
+        selectedKey: String(CURRENT_YEAR)
+    };
+
+    function t() {
+        return I18N[state.lang] || I18N.it;
+    }
+
+    function asText(value) {
+        if (value == null) return "";
+        if (typeof value === "string") return value.trim();
+        if (typeof value === "number" || typeof value === "boolean") return String(value);
+        if (Array.isArray(value)) return value.map(asText).filter(Boolean).join(", ");
+        if (typeof value === "object") {
+            for (const c of [value.name, value.label, value.title, value.text, value.value]) {
+                const txt = asText(c);
+                if (txt) return txt;
+            }
+        }
+        return "";
+    }
+
+    function extractYear(wine) {
+        const candidates = [
+            wine?.drinkTo,
+            wine?.drinkBy,
+            wine?.bestBefore,
+            wine?.apogeeTo,
+            wine?.apogeeEnd,
+            wine?.apogee,
+            wine?.apogeeYear,
+            wine?.peakYear,
+            wine?.drinkWindowEnd,
+            wine?.consumeBefore
+        ];
+        for (const c of candidates) {
+            if (typeof c === "number" && c >= 1900 && c <= 2150) return Math.round(c);
+            if (typeof c === "string") {
+                const m = c.match(/\b(19|20|21)\d{2}\b/);
+                if (m) return Number(m[0]);
+            }
+        }
+        return null;
+    }
+
+    function normalizeColor(wine) {
+        const raw = [asText(wine?.colorName), asText(wine?.color), asText(wine?.type)].join(" ").toLowerCase();
+        if (wine?.isSparkling || /sparkling|mousseux|champagne|spumante|franciacorta|bollicine|espumoso|cava/.test(raw)) return "sparkling";
+        if (/white|blanc|bianco|blanco|weiss/.test(raw)) return "white";
+        if (/red|rouge|rosso|rot|tinto/.test(raw)) return "red";
+        if (/ros[eé]|rosato|rosado/.test(raw)) return "rose";
+        return "other";
+    }
+
+    function sumBottles(list) {
+        return list.reduce((acc, w) => acc + (Number(w.bottles) || 0), 0);
+    }
+
+    function computeBuckets() {
+        const stock = state.wines.filter((w) => (Number(w.bottles) || 0) > 0);
+        const byYear = new Map();
+        const past = [];
+        const current = [];
+        const future = [];
+        const none = [];
+
+        for (const w of stock) {
+            const y = extractYear(w);
+            if (y === null) {
+                none.push(w);
+            } else if (y < CURRENT_YEAR) {
+                past.push(w);
+            } else if (y === CURRENT_YEAR) {
+                current.push(w);
+            } else {
+                future.push(w);
+                byYear.set(y, [...(byYear.get(y) || []), w]);
+            }
+        }
+
+        const futureYears = Array.from(byYear.keys()).sort((a, b) => a - b);
+        return { stock, past, current, future, none, byYear, futureYears };
+    }
+
+    function renderDonut(pastN, curN, futN, noneN) {
+        const dict = t();
+        const total = pastN + curN + futN + noneN;
+        els.donutTotal.textContent = String(total);
+        els.donutSub.textContent = dict.donutSub;
+
+        const segments = [
+            { val: pastN, color: "var(--warn)", label: dict.legendPast },
+            { val: curN, color: "var(--accent)", label: dict.legendCurrent(CURRENT_YEAR) },
+            { val: futN, color: "var(--ok)", label: dict.legendFuture },
+            { val: noneN, color: "var(--neutral)", label: dict.legendNone }
+        ];
+
+        const r = 46;
+        const c = 2 * Math.PI * r;
+        let offset = 0;
+
+        els.donutSvg.textContent = "";
+        const ns = "http://www.w3.org/2000/svg";
+        const bg = document.createElementNS(ns, "circle");
+        bg.setAttribute("cx", "60");
+        bg.setAttribute("cy", "60");
+        bg.setAttribute("r", String(r));
+        bg.setAttribute("fill", "none");
+        bg.setAttribute("stroke", "var(--card-alt)");
+        bg.setAttribute("stroke-width", "16");
+        els.donutSvg.appendChild(bg);
+
+        if (total > 0) {
+            for (const seg of segments) {
+                if (seg.val <= 0) continue;
+                const len = (seg.val / total) * c;
+                const circle = document.createElementNS(ns, "circle");
+                circle.setAttribute("cx", "60");
+                circle.setAttribute("cy", "60");
+                circle.setAttribute("r", String(r));
+                circle.setAttribute("fill", "none");
+                circle.setAttribute("stroke", seg.color);
+                circle.setAttribute("stroke-width", "16");
+                circle.setAttribute("stroke-dasharray", `${len} ${c - len}`);
+                circle.setAttribute("stroke-dashoffset", String(-offset));
+                circle.setAttribute("transform", "rotate(-90 60 60)");
+                els.donutSvg.appendChild(circle);
+                offset += len;
+            }
+        }
+
+        els.donutLegend.textContent = "";
+        for (const seg of segments) {
+            const row = document.createElement("div");
+            row.className = "legend-row";
+            const left = document.createElement("span");
+            left.className = "legend-left";
+            const dot = document.createElement("span");
+            dot.className = "dot";
+            dot.style.background = seg.color;
+            const lbl = document.createElement("span");
+            lbl.textContent = seg.label;
+            left.append(dot, lbl);
+            const val = document.createElement("strong");
+            val.textContent = String(seg.val);
+            row.append(left, val);
+            els.donutLegend.appendChild(row);
+        }
+    }
+
+    function renderTypeBars(dueList) {
+        const dict = t();
+        els.typeBars.textContent = "";
+        const total = sumBottles(dueList);
+        if (total === 0) {
+            const p = document.createElement("div");
+            p.className = "muted";
+            p.textContent = dict.typeEmpty;
+            els.typeBars.appendChild(p);
+            return;
+        }
+
+        const counts = { red: 0, white: 0, rose: 0, sparkling: 0, other: 0 };
+        for (const w of dueList) {
+            counts[normalizeColor(w)] += Number(w.bottles) || 0;
+        }
+        const palette = {
+            red: "var(--red)",
+            white: "var(--white)",
+            rose: "var(--rose)",
+            sparkling: "var(--spark)",
+            other: "var(--neutral)"
+        };
+
+        for (const key of ["red", "white", "rose", "sparkling", "other"]) {
+            if (counts[key] <= 0) continue;
+            const pct = Math.round((counts[key] / total) * 100);
+            const row = document.createElement("div");
+            row.className = "type-row";
+            const head = document.createElement("div");
+            head.className = "type-head";
+            const name = document.createElement("span");
+            name.textContent = dict.colors[key];
+            const val = document.createElement("strong");
+            val.textContent = `${dict.bottles(counts[key])} (${pct}%)`;
+            head.append(name, val);
+            const track = document.createElement("div");
+            track.className = "type-track";
+            const fill = document.createElement("div");
+            fill.className = "type-fill";
+            fill.style.width = `${pct}%`;
+            fill.style.background = palette[key];
+            track.appendChild(fill);
+            row.append(head, track);
+            els.typeBars.appendChild(row);
+        }
+    }
+
+    function renderDetail(buckets) {
+        const dict = t();
+        const key = state.selectedKey;
+        let list = [];
+        let title = "";
+
+        if (key === "past") {
+            list = buckets.past;
+            title = dict.detailPast;
+        } else if (key === "future") {
+            list = buckets.future;
+            title = dict.detailFuture;
+        } else if (key === "none") {
+            list = buckets.none;
+            title = dict.detailNone;
+        } else if (key === String(CURRENT_YEAR)) {
+            list = buckets.current;
+            title = dict.detailYear(CURRENT_YEAR);
+        } else {
+            const yr = Number(key);
+            list = buckets.byYear.get(yr) || [];
+            title = dict.detailYear(yr);
+        }
+
+        els.detailCard.classList.remove("hidden");
+        els.detailTitle.textContent = title;
+        els.detailCount.textContent = dict.bottles(sumBottles(list));
+        els.detailList.textContent = "";
+
+        if (!list.length) {
+            const empty = document.createElement("div");
+            empty.className = "muted";
+            empty.textContent = dict.detailEmpty;
+            els.detailList.appendChild(empty);
+            return;
+        }
+
+        for (const w of list) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "wine-item";
+
+            const left = document.createElement("div");
+            const nm = document.createElement("div");
+            nm.className = "wine-item-name";
+            nm.textContent = asText(w.name) || dict.unnamed;
+            const meta = document.createElement("div");
+            meta.className = "wine-item-meta";
+            const parts = [];
+            if (w.vintage) parts.push(dict.vintage(w.vintage));
+            const reg = asText(w.region);
+            if (reg) parts.push(reg);
+            meta.textContent = parts.join(" · ");
+            left.append(nm, meta);
+
+            const badge = document.createElement("span");
+            badge.className = "wine-badge";
+            badge.textContent = dict.bottles(Number(w.bottles) || 0);
+
+            btn.append(left, badge);
+            btn.addEventListener("click", async () => {
+                if (typeof sdk === "undefined" || !w.id) return;
+                try {
+                    await sdk.ui.openWine(w.id);
+                } catch (e) {
+                    if (e && e.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+                }
+            });
+            els.detailList.appendChild(btn);
+        }
+    }
+
+    function renderAll() {
+        const dict = t();
+        document.documentElement.lang = state.lang;
+        document.title = dict.title;
+        els.appTitle.textContent = dict.title;
+        els.heroLabel.textContent = dict.heroLabel(CURRENT_YEAR);
+        els.heroPill.textContent = dict.heroPill;
+        els.kpiPastLbl.textContent = dict.kpiPast;
+        els.kpiFutureLbl.textContent = dict.kpiFuture;
+        els.kpiNoneLbl.textContent = dict.kpiNone;
+        els.chartYearTitle.textContent = dict.chartYearTitle;
+        els.chartYearHint.textContent = dict.chartYearHint;
+        els.donutTitle.textContent = dict.donutTitle;
+        els.typeTitle.textContent = dict.typeTitle(CURRENT_YEAR);
+
+        for (const btn of els.langBar.querySelectorAll(".lang-btn")) {
+            btn.setAttribute("aria-pressed", String(btn.dataset.lang === state.lang));
+        }
+
+        if (!state.loaded) {
+            els.loadingCard.textContent = dict.loading;
+            return;
+        }
+
+        els.loadingCard.classList.add("hidden");
+        els.appMain.classList.remove("hidden");
+
+        const buckets = computeBuckets();
+        const pastN = sumBottles(buckets.past);
+        const curN = sumBottles(buckets.current);
+        const futN = sumBottles(buckets.future);
+        const noneN = sumBottles(buckets.none);
+
+        els.heroNum.textContent = String(curN);
+        els.heroSub.textContent = dict.heroSub(buckets.current.length, state.isDemo);
+        els.kpiPast.textContent = String(pastN);
+        els.kpiFuture.textContent = String(futN);
+        els.kpiNone.textContent = String(noneN);
+
+        const bars = [
+            { key: "past", label: dict.pastShort, count: pastN, cls: "past" },
+            { key: String(CURRENT_YEAR), label: String(CURRENT_YEAR), count: curN, cls: "current" }
+        ];
+        for (const y of buckets.futureYears.slice(0, 8)) {
+            bars.push({ key: String(y), label: String(y), count: sumBottles(buckets.byYear.get(y)), cls: "future" });
+        }
+        if (noneN > 0) {
+            bars.push({ key: "none", label: dict.noneShort, count: noneN, cls: "none" });
+        }
+
+        const maxVal = Math.max(1, ...bars.map((b) => b.count));
+        els.yearBars.textContent = "";
+        for (const b of bars) {
+            const col = document.createElement("button");
+            col.type = "button";
+            col.className = "bar-col" + (state.selectedKey === b.key ? " active" : "");
+
+            const cnt = document.createElement("span");
+            cnt.className = "bar-count";
+            cnt.textContent = String(b.count);
+
+            const track = document.createElement("div");
+            track.className = "bar-track";
+            const fill = document.createElement("div");
+            fill.className = `bar-fill ${b.cls}`;
+            fill.style.height = b.count > 0 ? `${Math.max(8, Math.round((b.count / maxVal) * 100))}%` : "0%";
+            track.appendChild(fill);
+
+            const lbl = document.createElement("span");
+            lbl.className = "bar-year";
+            lbl.textContent = b.label;
+
+            col.append(cnt, track, lbl);
+            col.addEventListener("click", () => {
+                state.selectedKey = b.key;
+                renderAll();
+                els.detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+            });
+            els.yearBars.appendChild(col);
+        }
+
+        renderDetail(buckets);
+        renderDonut(pastN, curN, futN, noneN);
+        renderTypeBars([...buckets.past, ...buckets.current]);
+    }
+
+    async function setLang(lang) {
+        if (!I18N[lang]) return;
+        state.lang = lang;
+        renderAll();
+        if (typeof sdk !== "undefined" && sdk.storage) {
+            try { await sdk.storage.set(LANG_KEY, lang); } catch (_) {}
+        }
+    }
+
+    function selectAndScroll(key) {
+        state.selectedKey = key;
+        renderAll();
+        els.detailCard.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function bindEvents() {
+        els.langBar.addEventListener("click", (e) => {
+            const btn = e.target.closest(".lang-btn");
+            if (btn) setLang(btn.dataset.lang);
+        });
+        els.heroBtn.addEventListener("click", () => selectAndScroll(String(CURRENT_YEAR)));
+        els.kpiPastBtn.addEventListener("click", () => selectAndScroll("past"));
+        els.kpiFutureBtn.addEventListener("click", () => selectAndScroll("future"));
+        els.kpiNoneBtn.addEventListener("click", () => selectAndScroll("none"));
+    }
+
+    async function init() {
+        bindEvents();
+        renderAll();
+
+        if (typeof sdk === "undefined") {
+            state.isDemo = true;
+            state.wines = demoWines;
+            state.loaded = true;
+            renderAll();
+            return;
+        }
+
+        try {
+            const collection = await sdk.cellar.wine.getAll();
+            state.wines = typeof collection.toArray === "function"
+                ? collection.toArray()
+                : Array.from(collection || []);
+            try {
+                const savedLang = await sdk.storage.get(LANG_KEY, null);
+                if (savedLang && I18N[savedLang]) state.lang = savedLang;
+            } catch (_) {}
+            state.loaded = true;
+            renderAll();
+        } catch (error) {
+            if (error && error.code === "PERMISSION_DENIED") return sdk.ui.closeWindow();
+            els.loadingCard.textContent = t().errLoad(error?.message || "");
+        }
+    }
+
+    init();
+})();
+</script>
+</body>
+</html>
